@@ -79167,7 +79167,7 @@ const FLOWS = {
   '10168:7889': { 'Close voting': '10171:166', 'Cancel': EDAY },
   '10171:166': { 'Close voting': '10205:9953', 'Cancel': EDAY },
   '10169:7861': { 'Confirm region': '10168:7542', 'Scan again': '10169:8117', 'Back': '10168:7542' },
-  '10169:8117': { 'Confirm region': '10339:14468', 'Previous': '10169:7861', 'Back': '10169:7861' },
+  '10169:8117': { 'Kangemi': '10339:14468', 'Mountain View': '10339:14468', 'Karura': '10339:14468', 'Confirm region': '10339:14468', 'Previous': '10169:7861', 'Back': '10169:7861' },
   '10339:14468': { 'Replace': '10169:7861', 'Confirm': '10169:7861', 'Cancel': '10169:8117' },
   '10176:8126': { 'Search': '10176:8652', 'Voter card': '10176:8411', 'National ID card': '10181:8738', 'Passport': '10181:8981', 'QR code': '10181:9219', 'Back': EDAY, 'Cancel': EDAY },
   '10176:8411': { 'Use elector number': '10176:8126', 'Back': EDAY, 'Cancel': EDAY },
@@ -79217,9 +79217,29 @@ const FLOWS = {
   '10267:12423': { 'Export to USB': '10341:14603' },
 };
 // Exact-label fallbacks for every screen
-const GLOBAL_FLOWS = { 'Back': 'BACK', 'Cancel': 'BACK', 'Previous': 'BACK', 'Change user': ROLE, 'Switch user': ROLE, 'Sign out': ROLE, 'Settings': '10209:10579', 'Exit registration': OP, 'Flip': 'FLIP' };
+const GLOBAL_FLOWS = { 'Back': 'BACK', 'Cancel': 'BACK', 'Change user': ROLE, 'Switch user': ROLE, 'Sign out': ROLE, 'Settings': '10209:10579', 'Exit registration': OP, 'Flip': 'FLIP' };
 // Screens that move on by themselves: [ms, target]
 const AUTO = {
+  // disabled primary buttons: the step completes by itself (capture / fingerprint / signature)
+  '10059:1262': [3500, '10066:1389'],
+  '10081:2055': [3500, '10081:2134'],
+  '10491:18761': [3500, '10081:2134'],
+  '10092:2693': [3500, '10092:2830'],
+  '10092:2980': [3500, '10089:2605'],
+  '10095:2916': [3500, '10089:2605'],
+  '10095:3046': [3500, '10089:2605'],
+  '10131:5485': [3500, '10131:5966'],
+  '10131:5707': [3500, '10131:5966'],
+  '10341:14686': [3500, '10137:6557'],
+  '10131:5966': [3500, '10131:6219'],
+  '10131:6219': [3500, '10131:6461'],
+  '10344:15816': [3500, '10136:6407'],
+  '10168:7889': [3500, '10171:166'],
+  '10351:16801': [3500, '10351:16949'],
+  '10207:10650': [3500, '10339:14281'],
+  '10267:12343': [3500, '10267:12371'],
+  '10345:16305': [3500, '10267:12276'],
+  '10101:3195': [3500, '10101:3362'],
   '10344:15616': [2800, '10131:5485'],
   '10040:561': [1800, '10040:622'], '10040:622': [1800, '10139:7146'], '10139:7146': [1500, ROLE],
   '10101:3362': [2200, '10101:3522'],
@@ -79262,6 +79282,7 @@ const AUTO = {
   const HOT = /^(KIEMS\/(Button|TaskTile|RoleTile|ChoiceCard|SelectOption|SegmentOption|NavItem|VoterRow|StaffRow|IconButton|LanguageSwitch|Pagination|Calendar.*)|btn[: ]|tile[: ]|method[: ]|Menu item|action[: ]|row[: ]|option[: ]|settings|sign out|flip|exit|cancel|back|next|prev)/i;
   function decorate() {
     root.querySelectorAll('div').forEach(el => { if (boxy(el)) el.classList.add('btnlike'); });
+    root.querySelectorAll('div').forEach(el => { const c = el.className || ''; if (/--color\\?\/button\\?\/(primary|secondary|ghost|danger|tertiary)\\?\/disabled/.test(c)) { el.classList.add('is-disabled'); el.classList.remove('btnlike'); } });
     root.querySelectorAll('[data-name^="Row"],[data-name^="row"]').forEach(el => {
       const inner = [...el.querySelectorAll('.btnlike')];
       if (inner.some(b => labelOf(b) && resolve(labelOf(b), true) != null)) return;
@@ -79364,6 +79385,7 @@ const AUTO = {
     return true;
   }
   function findTarget(start) {
+    if (start.closest && start.closest('.is-disabled')) return null;
     let el = start;
     for (let b = start; b && b !== root; b = b.parentElement) if (b.classList && b.classList.contains('btnlike')) return b;
     while (el && el !== root) { const t = labelOf(el); if (t && t.length <= 90 && small(el) && !el.querySelector('.btnlike') && !el.closest('[data-name^="KIEMS/TopBar"],[data-name="KIEMS/StatusBar"],[data-name="bar"]') && !isHeading(el) && single(el) && resolve(t) != null) { while (el.parentElement && el.parentElement !== root && labelOf(el.parentElement) === t) el = el.parentElement; return el; } el = el.parentElement; }
@@ -79383,6 +79405,7 @@ const AUTO = {
     const el = findTarget(node); if (!el) return null;
     let label = labelOf(el), target = resolve(label, el.classList.contains('btnlike'));
     for (let up = el.parentElement; target == null && up && up !== root; up = up.parentElement) {
+      if (up.querySelectorAll('.btnlike, .is-disabled').length > 1) break;
       if (up.classList.contains('btnlike') || (small(up) && single(up) && labelOf(up).length <= 90)) { const t = labelOf(up); const r = resolve(t, up.classList.contains('btnlike')); if (r != null) { target = r; label = t; } }
     }
     return { el, label, target };
