@@ -79379,14 +79379,19 @@ const AUTO = {
   });
   addEventListener('pointerup', unpress); addEventListener('pointercancel', unpress);
   stage.addEventListener('pointerleave', unpress);
-  stage.addEventListener('click', e => {
-    if (e.target.closest('[contenteditable]') || e.target.closest('#kb')) return;
-    const el = findTarget(e.target); if (!el) return;
+  function targetOf(node) {
+    const el = findTarget(node); if (!el) return null;
     let label = labelOf(el), target = resolve(label, el.classList.contains('btnlike'));
     for (let up = el.parentElement; target == null && up && up !== root; up = up.parentElement) {
       if (up.classList.contains('btnlike') || (small(up) && single(up) && labelOf(up).length <= 90)) { const t = labelOf(up); const r = resolve(t, up.classList.contains('btnlike')); if (r != null) { target = r; label = t; } }
-      if (up.classList.contains('btnlike') && target == null) continue;
     }
+    return { el, label, target };
+  }
+  window.KIEMS_TARGET = targetOf;
+  stage.addEventListener('click', e => {
+    if (e.target.closest('[contenteditable]') || e.target.closest('#kb')) return;
+    const hit = targetOf(e.target); if (!hit) return;
+    const { label, target } = hit;
     if (target == null) return toast('“' + label.slice(0, 40) + '” — not linked in this demo');
     if (target === 'BACK') return back();
     if (target === 'STAY') return toast('“' + label.slice(0, 40) + '” — shown on this screen only');
